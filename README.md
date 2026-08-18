@@ -7,43 +7,41 @@ Labnote is a Claude Code / OpenCode skill for one situation: Claude is writing o
 Without it, Claude works the decisions out invisibly — which columns matter, which features to keep, which model, which hyperparameters — and writes only the final clean cells. They look as if it just knew the answers:
 
 ```python
-df = pd.read_parquet(path, columns=["x", "y"])          # why x and y?
-model = XGBRegressor(max_depth=6, n_estimators=400)      # why these? what else was tried?
-features = ["age", "tenure", "log_balance"]              # why drop the other 20?
+df = pd.read_parquet(path, columns=["x", "y"])  # why x and y?
+model = XGBRegressor(max_depth=6, n_estimators=400)  # why these? what else was tried?
+features = ["age", "tenure", "log_balance"]  # why drop the other 20?
 ```
 
-Claude did check the schema, the null rates, the distributions; it did compare alternatives. But none of that is in the notebook, so the choices read as arbitrary confidence, and you can't audit them. The cells that would justify each choice were never written — or were written and deleted in a "cleanup."
+Perhaps Claude checked the schema, null rates, distributions, and alternatives; perhaps it did not. If none of that is in the notebook, the choices read as arbitrary confidence and you cannot audit them. Labnote requires the missing check to be run before Claude relies on it, or the resulting claim to be marked `UNVERIFIED`.
 
-Labnote's rule: **the notebook is the audit trail.** The exploration is part of the deliverable, not scratch to delete. Exploratory cells and their outputs stay, every non-obvious decision is justified by an adjacent cell or markdown note, and any claim not checked in a cell is marked `UNVERIFIED`.
+Labnote's rule: **the notebook is the audit trail.** Decision-relevant evidence stays, each consequential choice appears beside its rationale and application, and claims are tagged according to what the notebook actually establishes. Reusable computation may live in a Python module; notebook-specific choices may not disappear into it.
 
 This is *traceability within the notebook*, not bit-for-bit reproducibility: it does not demand pinned versions, seeds, or environment capture. Where the evidence supports it a re-run becomes possible, but that is a bonus, not the goal.
 
-## The five rules
+## Core requirements
 
-| # | Rule | What it stops |
-|---|------|---------------|
-| 1 | **Keep the exploratory cells and their outputs** | Deleting the inspection/ablation/sweep once a conclusion is drawn from it. |
-| 2 | **Justify each non-obvious decision with an adjacent cell** | A decision cell (columns, model, hyperparameters, metric) standing alone with its evidence gone. |
-| 3 | **Record why-this-not-that in a markdown cell** | Choices that read as arbitrary; run-to-run changes with no attributed cause. |
-| 4 | **Mark unchecked claims** | Data facts ("no nulls", "unique key") stated as settled with no cell showing them. |
-| 5 | **Naive before clever** | Jumping to the optimized cell using general-knowledge confidence instead of showing the inspection first. |
+| Requirement | What it stops |
+|-------------|---------------|
+| **Keep decision-relevant evidence in the notebook** | Deleting an inspection, comparison, ablation, or sweep after using it. |
+| **Make each consequential decision explicit beside its evidence** | Hidden defaults and choices with no recorded alternatives, rationale, or visible application. |
+| **Tag claims at the claim level** | One `VERIFIED` label laundering a paragraph that mixes measurements, inferences, and unchecked explanations. |
+| **Keep choices in the notebook; import reusable mechanism** | A task-specific module choosing the data and method while the notebook becomes a list of call sites. |
 
-Conclusions in markdown cells carry an epistemic tag — `VERIFIED`, `LIKELY`, `UNVERIFIED`, `FAILED` — so hedging isn't ad-hoc. See [SKILL.md](SKILL.md) for the full instruction body.
+See [SKILL.md](SKILL.md) for the operational definition of a decision, epistemic tags, and the helper-module test.
 
 ## What a trail looks like
 
-Prefer a live cell with its real output. Where you'd otherwise delete exploration, compress it into an `AUDIT` comment right above the code it justifies — the exact call, its real output after `->`, the interpretation after `=>`:
+Prefer a live cell with its real output. A small deterministic check can be compressed after it runs into an `AUDIT` snapshot right above the code it justifies: the exact expression, its real output after `->`, and the interpretation after `=>`.
 
 ```python
-# AUDIT: df["user_id"].is_unique  ->  True
-#   => unique key; safe as merge key without fan-out
-df = df.merge(orders, on="user_id", how="left")
-
-# AUDIT: 5-fold CV over max_depth in {4,6,8}, n_estimators in {200,400,800}
-#   depth=6/n=400 -> RMSE 0.83 ± 0.02 ; depth=8 overfits (train 0.4 / val 0.9)
-#   => chose depth=6, n=400 as the best-generalizing config in the swept range
-model = XGBRegressor(max_depth=6, n_estimators=400)
+# AUDIT: df["user_id"].isna().sum()  ->  0
+#   => no missing-ID branch needed for this input
+merged = df.merge(orders, on="user_id", how="left")
 ```
+
+This is an explicit readability tradeoff: the snapshot is static and can become stale. Rerun and update it after relevant upstream changes; no grep or lint check can prove freshness. Comparisons, distributions, plots, sweeps, and central evidence stay as live cells with outputs.
+
+Long code is not automatically hidden analysis. A repeated 30-line plotting routine or an involved transformation with subfunctions may be easier to test and review in `.py`. It is legitimate mechanism when notebook-specific choices are explicit arguments at the call site and the notebook shows the relevant result. A helper that loads fixed task data, silently chooses columns, filters, thresholds, or models, and returns the finished answer is offshored analysis regardless of its name.
 
 ## Scope
 
@@ -99,7 +97,8 @@ Or just ask: "make this notebook auditable," "show your work," "research mode." 
 
 ## Version History
 
-- **1.0.0** — Initial release. Scoped to Jupyter notebooks Claude builds. Five rules (keep exploratory cells + outputs; justify decisions with adjacent cells; why-this-not-that in markdown; mark unchecked claims; naive before clever), the `AUDIT` comment-block format, and `VERIFIED`/`LIKELY`/`UNVERIFIED`/`FAILED` epistemic tags.
+- **1.1.0** — Strengthened the audit-trail contract: decision-relevant evidence stays; consequential choices appear beside their evidence and application; tags apply to individual claims; reusable mechanism may live in `.py` while notebook-specific choices stay visible. Defines decisions operationally and makes the staleness tradeoff of compact `AUDIT` snapshots explicit.
+- **1.0.0** — Initial release. Scoped Labnote to Jupyter notebooks, retained exploratory evidence, required adjacent rationale for analytical choices, and introduced `AUDIT` comments plus `VERIFIED`/`LIKELY`/`UNVERIFIED`/`FAILED` tags.
 
 ## License
 
