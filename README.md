@@ -1,84 +1,63 @@
 # Labnote
 
-**Make the Jupyter notebooks Claude builds auditable.**
+**Make the Jupyter notebooks an AI coding agent builds auditable.**
 
-Labnote is a Claude Code / OpenCode skill for one situation: Claude is writing or editing a Jupyter notebook. It makes Claude show its work *in the notebook*, so you can read it top to bottom and audit how every choice was made.
+Labnote is a Claude Code / OpenCode skill for one situation: an agent is writing or editing a Jupyter notebook. It makes the agent show its work *in the notebook*, so you can read it top to bottom and audit how every choice was made.
 
-Without it, Claude works the decisions out invisibly — which columns matter, which features to keep, which model, which hyperparameters — and writes only the final clean cells. They look as if it just knew the answers:
-
-```python
-df = pd.read_parquet(path, columns=["x", "y"])  # why x and y?
-model = XGBRegressor(max_depth=6, n_estimators=400)  # why these? what else was tried?
-features = ["age", "tenure", "log_balance"]  # why drop the other 20?
-```
-
-Perhaps Claude checked the schema, null rates, distributions, and alternatives; perhaps it did not. If none of that is in the notebook, the choices read as arbitrary confidence and you cannot audit them. Labnote requires the missing check to be run before Claude relies on it, or the resulting claim to be marked `UNVERIFIED`.
-
-Labnote's rule: **the notebook is the audit trail.** Decision-relevant evidence stays, each consequential choice appears beside its rationale and application, and claims are tagged according to what the notebook actually establishes. Reusable computation may live in a Python module; notebook-specific choices may not disappear into it.
-
-This is *traceability within the notebook*, not bit-for-bit reproducibility: it does not demand pinned versions, seeds, or environment capture. Where the evidence supports it a re-run becomes possible, but that is a bonus, not the goal.
-
-## Core requirements
-
-| Requirement | What it stops |
-|-------------|---------------|
-| **Keep decision-relevant evidence in the notebook** | Deleting an inspection, comparison, ablation, or sweep after using it. |
-| **Make each consequential decision explicit beside its evidence** | Hidden defaults and choices with no recorded alternatives, rationale, or visible application. |
-| **Tag claims at the claim level** | One `VERIFIED` label laundering a paragraph that mixes measurements, inferences, and unchecked explanations. |
-| **Keep choices in the notebook; import reusable mechanism** | A task-specific module choosing the data and method while the notebook becomes a list of call sites. |
-
-See [SKILL.md](SKILL.md) for the operational definition of a decision, epistemic tags, and the helper-module test.
-
-## What a trail looks like
-
-Prefer a live cell with its real output. A small deterministic check can be compressed after it runs into an `AUDIT` snapshot right above the code it justifies: the exact expression, its real output after `->`, and the interpretation after `=>`.
+Without it, the agent works the decisions out invisibly (which columns matter, which features to keep, which model, which hyperparameters) and either writes only the final clean cells or moves the choices into a helper `.py` so the cells look clean. Either way the cells read as if it just knew the answers:
 
 ```python
-# AUDIT: df["user_id"].isna().sum()  ->  0
-#   => no missing-ID branch needed for this input
-merged = df.merge(orders, on="user_id", how="left")
+df = pd.read_parquet(path, columns=["x", "y"])          # why x and y?
+model = XGBRegressor(max_depth=6, n_estimators=400)      # why these? what else was tried?
+features = ["age", "tenure", "log_balance"]              # why drop the other 20?
+scored = add_spend_deviation(load_customers())           # which rows? which baseline? which threshold?
 ```
 
-This is an explicit readability tradeoff: the snapshot is static and can become stale. Rerun and update it after relevant upstream changes; no grep or lint check can prove freshness. Comparisons, distributions, plots, sweeps, and central evidence stay as live cells with outputs.
+Perhaps the schema, null rates, distributions, and alternatives were checked; perhaps they were not. If none of that is in the notebook, the choices read as arbitrary confidence and you cannot audit them. The fourth line is the first three with the literals moved into a file you are not looking at.
 
-Long code is not automatically hidden analysis. A repeated 30-line plotting routine or an involved transformation with subfunctions may be easier to test and review in `.py`. It is legitimate mechanism when notebook-specific choices are explicit arguments at the call site and the notebook shows the relevant result. A helper that loads fixed task data, silently chooses columns, filters, thresholds, or models, and returns the finished answer is offshored analysis regardless of its name.
+Labnote's rule: **everything in the notebook must be able to fail.** A choice is code the reader can see and change. A claim is an `assert`, a displayed output, or a sentence computed from the data. Anything else is marked `UNVERIFIED`.
 
-## Scope
+## What the skill asks
 
-Building or editing a Jupyter notebook (`.ipynb`) for data analysis, feature engineering, model building, or evaluation. It is about the notebook artifact — **not** chat answers and **not** ordinary code files. It deliberately imposes no fixed inspection ritual, no reproducibility infrastructure, and no ceremony for cells that decide nothing.
+- **Three cells per decision, in order.** The evidence that decided it (with its output kept), a short rationale naming the alternatives, and the code that applies the choice with every chosen value visible. A one-number check is a one-line `assert` in the cell that depends on it.
+- **One thing per cell.** A check, a load, a transform, a table, a figure each get their own cell, checks before the load that depends on them, so any one can be re-run or fixed alone.
+- **Code lives in cells by default.** A helper moves to a `.py` module only when its body, signature, and docstring name nothing from this project, every analytical input is an argument with no default, and it would run unchanged on a toy input from another project. Analytical constants stay in cells. Research helpers carry one-line docstrings and no data-validation guards.
+- **Claims that can fail.** A claim about the data is an `assert`, a displayed output, or a sentence generated from the variables that hold the numbers. Anything the notebook does not establish that way is marked `UNVERIFIED`. A cell with no output establishes nothing.
+- **A short table of the thoughts that move choices out of the notebook**, and what to do instead.
+
+[SKILL.md](SKILL.md) is the skill. [references/module-boundary.md](references/module-boundary.md) is loaded only when the agent is about to write a `.py` helper; it shows the module boundary drawn wrong and right and lists what a research helper leaves out.
+
+## What labnote is not
+
+These are guardrails for maintainers. They are not in SKILL.md, because instructions about what not to do pull the behavior into the model's context.
+
+- **Not for chat answers or unrelated code files.** It governs the notebook and the `.py` written for it.
+- **Not reproducibility infrastructure.** No required seeds, lockfiles, or environment capture. Traceability within the notebook is the bar.
+- **Not a fixed inspection ritual.** No mandatory shape, dtypes, describe, head, nulls litany. A check that informs no decision is clutter.
+- **Not a ban on `.py` modules.** Project-free mechanism may live in a module and be imported. What may not leave the notebook is a choice about this data.
 
 ## Installation
 
 ### Claude Code
 
-Clone directly into Claude Code's skills directory:
+Clone into Claude Code's skills directory:
 
 ```bash
 mkdir -p ~/.claude/skills
 git clone https://github.com/saraya209/labnote.git ~/.claude/skills/labnote
 ```
 
-Or copy the skill file manually if you already have this repo cloned:
-
-```bash
-mkdir -p ~/.claude/skills/labnote
-cp SKILL.md ~/.claude/skills/labnote/
-```
-
 ### Also trigger it with `/showwork`
 
-For a personal skill the slash command is the **directory name**, and there is no alias field. To expose `/showwork` as well, add a second entry pointing at the same skill:
+For a personal skill the slash command is the **directory name**. To expose `/showwork` as well, symlink the same clone; a second clone will drift out of date:
 
 ```bash
-# symlink (one source of truth):
 ln -s ~/.claude/skills/labnote ~/.claude/skills/showwork
 ```
 
-Natural-language triggers ("show your work", "make this notebook auditable", "research mode") also auto-activate the skill through its `when_to_use` keywords, no slash required.
+Natural-language triggers ("show your work", "make this notebook auditable", "research mode") auto-activate the skill through its description.
 
 ### OpenCode
-
-Clone into OpenCode's skills directory:
 
 ```bash
 mkdir -p ~/.config/opencode/skill
@@ -87,19 +66,24 @@ git clone https://github.com/saraya209/labnote.git ~/.config/opencode/skill/labn
 
 ## Usage
 
-Invoke it when Claude is about to build or edit a notebook you'll want to audit — EDA, feature engineering, model building, or evaluation:
+Invoke it when the agent is about to build or edit a notebook you will want to audit:
 
 ```
 /labnote
 ```
 
-Or just ask: "make this notebook auditable," "show your work," "research mode." Claude then keeps the work visible in the cells as it builds.
+Or ask in words: "make this notebook auditable," "show your work," "research mode."
 
-## Version History
+## Design notes
 
-- **1.1.0** — Strengthened the audit-trail contract: decision-relevant evidence stays; consequential choices appear beside their evidence and application; tags apply to individual claims; reusable mechanism may live in `.py` while notebook-specific choices stay visible. Defines decisions operationally and makes the staleness tradeoff of compact `AUDIT` snapshots explicit.
-- **1.0.0** — Initial release. Scoped Labnote to Jupyter notebooks, retained exploratory evidence, required adjacent rationale for analytical choices, and introduced `AUDIT` comments plus `VERIFIED`/`LIKELY`/`UNVERIFIED`/`FAILED` tags.
+The skill body is about 720 words and follows the shape that skill authors have measured to work: a positive recipe for what the output is (three cells per decision), an observable predicate for the one branching decision (does this function leave the notebook?), and a rationalization table read at the moment the model is about to slip. Explanatory prose was cut; the arguments it carried now sit in the table rows. Detail that only some runs need lives in `references/`, loaded on demand. The frontmatter uses only fields in the Agent Skills specification, so the skill packages for any host.
+
+## Version history
+
+- **2.0.0**: Rewritten in short form around one principle: everything in the notebook must be able to fail. Body cut from about 1,600 to about 700 words. Decisions are stated as a three-cell recipe; code placement as a three-condition predicate; the reasoning that used to be prose is a rationalization table. The four-tag vocabulary and `AUDIT` snapshots are replaced by a single rule: a claim is an `assert`, a displayed output, or computed text, or it is marked `UNVERIFIED`. The module-boundary example and the research-helper rules moved to `references/module-boundary.md`. Description rewritten third person and trigger-first, including the two moments the old skill missed: moving code to a `.py` helper and deleting exploration. Model-agnostic wording. Frontmatter limited to specification fields: `when_to_use` folded into `description`, `version` moved under `metadata`, `compatibility` dropped. Scope guardrails moved from SKILL.md to this README.
+- **1.1.0**: Strengthened the audit-trail contract: decision-relevant evidence stays; consequential choices appear beside their evidence and application; tags apply to individual claims; reusable mechanism may live in `.py` while notebook-specific choices stay visible.
+- **1.0.0**: Initial release. Scoped labnote to Jupyter notebooks, retained exploratory evidence, required adjacent rationale for analytical choices, and introduced `AUDIT` comments plus `VERIFIED`/`LIKELY`/`UNVERIFIED`/`FAILED` tags.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
