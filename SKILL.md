@@ -1,16 +1,16 @@
 ---
 name: labnote
 description: >-
-  Use when writing or editing a Jupyter notebook that analyzes data, engineers
-  features, builds or evaluates a model, or supports a claim with data. Also use
-  the moment you are about to move notebook code into a .py helper, or to delete
-  an exploratory cell after learning its answer. Makes the notebook itself the
-  audit trail. Triggers on "labnote", "showwork", "show your work", "research
-  mode", "make this notebook auditable". Not for chat answers or code files
-  unrelated to a notebook.
+  Use when writing or editing a Jupyter notebook that analyzes or simulates
+  data, engineers features, builds or evaluates a model, produces figures, or
+  supports a claim with data. Also use the moment you are about to move notebook
+  code into a .py helper, or to delete an exploratory cell after learning its
+  answer. Makes the notebook itself the audit trail. Triggers on "labnote",
+  "showwork", "show your work", "research mode", "make this notebook auditable".
+  Not for chat answers or code files unrelated to a notebook.
 license: MIT
 metadata:
-  version: "2.0.0"
+  version: "3.0.0"
 allowed-tools: Read Write Edit NotebookEdit
 ---
 
@@ -18,68 +18,93 @@ allowed-tools: Read Write Edit NotebookEdit
 
 Everything in the notebook must be able to fail. A choice is code the reader can
 see and change. A claim about the data is an `assert`, a displayed output, or a
-sentence computed from the data. Whatever cannot fail on a rerun is marked
-`UNVERIFIED`. Satisfying the letter of these rules while a choice or a claim
-lives somewhere it cannot fail is not satisfying them.
+sentence computed from the data. What the notebook cannot establish carries a tag
+naming why. When you edit an existing notebook, these rules apply to the cells
+you change and to the cells below that depend on them.
 
 ## Each decision, in three cells
 
-A decision is any choice among reasonable alternatives that could change a result
-or its interpretation: data source, rows, columns, features, filters, missing
-values, joins, splits, metrics, model, hyperparameters, thresholds, bin edges.
-Accepting a default counts.
+A decision defines what is included, what is measured, what it is compared with,
+how inputs are transformed, or how results are scored, so another reasonable
+value would change a reported number or figure. A library default you kept is a
+decision when it meets this test. A setting changes how precisely or how a result
+is shown, not what it is (seed, repeats, fold count, sample size for an estimate,
+plot limits); it is a named constant and nothing more.
+
+Test the decisions the result rests on; each tested decision takes three cells.
+A decision you did not test is a named constant with `Assumption:` beside it.
 
 1. **Evidence.** The inspection, comparison, ablation, or sweep that decided it,
-   with its output kept. A live cell whenever alternatives are compared or the
-   output is a table, plot, or distribution. A one-number check is one `assert`
-   line in the cell that depends on it; display the quantity as well when its
-   value matters, not only its truth.
+   with its output kept: a live cell when alternatives are compared or the output
+   is a table, plot, or distribution; one `assert` line opening the dependent
+   cell when it is one number, with the value displayed when it matters. A
+   magnitude the rationale rests on is computed here.
 2. **Rationale.** One short markdown note naming the alternatives and what the
    evidence decided.
-3. **Application.** The code that applies the choice, with each chosen value
-   written at the call site or as a named constant in a cell.
+3. **Application.** The code that applies the decision. Each value is written
+   once, as a named constant above its first use; evidence and application both
+   use the name.
 
 Evidence you consulted stays, including a check that failed, when the failure
-explains what you did next. A check that informs no choice does not belong;
-there is no fixed inspection litany.
+explains what you did next. Keep only the checks that informed a decision; there
+is no fixed inspection litany.
 
 ## One thing per cell
 
 The cell is the unit that runs, fails, and gets edited. A check, a load, a
-transform, a table, a figure: each gets its own cell, with checks before the
-load that depends on them. Lines that always change together may share one.
+transform, a table, a figure: each gets its own cell; a one-line check opens the
+cell of the step that depends on it. Lines that always change together may share
+one.
+
+## Heavy steps run once
+
+A step too costly to repeat on every run (in time, money, or access) lives apart
+from the analysis, in its own notebook or in a cell that skips when its file
+exists, and records when it ran and from which inputs. The record is what can
+fail here: the cells that read the file display it with the input's contract (a
+key and row count, a shape, a hash) and check against it. Running the step again
+is not a check, and the record's age alone needs no tag. A file with no record is
+read all the same, with `Assumption:` naming its source.
 
 ## Where code lives
 
 A function written while building the notebook is defined in a cell above its
-first use, whatever its length and however often the notebook calls it. It may
-move to a `.py` module only when all of these hold:
-
-- its body, signature, and docstring name no column, entity, threshold, path, or
-  question of this project;
-- every analytical input (bin edges, confidence, seed, split, cluster key, sign
-  convention, path) is an argument with no default;
-- it would run unchanged on a five-row toy input from another project.
-
-Analytical constants are defined in a cell, displayed when tabular, and passed
-in. A helper docstring is one line naming the computation. Checks on the data
-(missing values, key uniqueness, group sizes) run and display in cells; a helper
-does not raise on them. Data enters through a `read_*` call on a visible path,
-and derived columns are written in cells. Author the `.ipynb` directly; do not
-generate its cells from a script. Read
+first use, whatever its length or call count. It moves to a `.py` module only
+when it names nothing of this project (no column, band, label, entity,
+threshold, path, or question), takes every value as an argument with no default,
+and would run unchanged on a toy input from another project. Checks on the data
+run and display in cells, not inside helpers. Data enters through a library call
+in a cell, on a visible path, URL, or query. Read
 [references/module-boundary.md](references/module-boundary.md) before writing
-`def` in a `.py` file for a notebook; it shows the boundary drawn wrong and right
-and what a research helper leaves out.
+`def` in a `.py` file for a notebook, and before reading an input another
+notebook or script produced.
 
 ## Claims
 
-A claim about the data takes a form that can fail: an `assert` in the cell, a
-displayed output the reader can check it against, or a sentence generated from
-the variables that hold the numbers. Write `UNVERIFIED` before any claim the
-notebook does not establish this way: a value the user supplied, a fact you would
-otherwise state from memory, an explanation of why a number came out as it did.
-A displayed number does not establish the story told about it. A cell with no
-output, or edited after it last ran, establishes nothing.
+An `assert` states a precondition: what must hold before the cells below run (a
+unique key or gap-free index, a support floor, a shape two inputs share, a count
+that matches the producer's). A number a decision rests on is a precondition of
+the cells that apply it. A finding, a result the notebook reports, is displayed
+or computed into a sentence from the variables that hold the numbers.
+
+Tag what the notebook does not establish, with the word that says why:
+
+- `Assumption:` taken as given. A value you did not test, a number the user
+  supplied, a fact you would otherwise state from memory.
+- `Interpretation:` your reading of a result. Why a number came out as it did,
+  what a pattern means, which of two explanations holds; a displayed number does
+  not establish it.
+- `Pending:` depends on data or a run not yet available.
+
+Tag only what no `assert` can reach. A cell with no output, or edited after it
+last ran, establishes nothing.
+
+## Before you hand it back
+
+The notebook has run top to bottom in place: every cell carries fresh output,
+execution counts run in order, each computed sentence matches the output above
+it, and each `def` you wrote or changed in a `.py` file meets the three
+conditions. A heavy step's cell counts as run when it skips and shows its record.
 
 ## When you catch yourself thinking
 
@@ -87,9 +112,13 @@ output, or edited after it last ran, establishes nothing.
 |---|---|
 | "This helper is reusable, so it belongs in a module." | Reusable means a second notebook needs it unchanged. Until then it is a cell. |
 | "Moving it out keeps the notebook clean." | Clean cells calling an opaque helper are the failure this skill exists to stop. |
-| "I'll explain the choice in the docstring." | The explanation is the rationale cell. The docstring names the computation. |
-| "I'll make the threshold a module constant." | Name it in a cell, beside the evidence for it. |
-| "I already understand this data; skip the check." | Add the `assert`, or write `UNVERIFIED` before the claim. |
-| "The number is right; I'll type it into the markdown." | Compute the sentence from the variable, or mark it `UNVERIFIED`. |
-| "I'll put the checks and the load in one cell." | A check in its own cell runs, and can fail, before the load. |
+| "I'll explain the choice in the docstring, or make the threshold a module constant." | The rationale cell explains; a cell names the constant beside its evidence. |
+| "It's a quick look; the rationale is obvious." | Name the value and write `Assumption:` beside it. Obvious to you is invisible to the reader. |
+| "Every constant needs evidence, so I'll justify the seed." | A setting is named and left alone. Evidence goes to decisions that move a reported number. |
+| "I already understand this data; skip the check." | Add the `assert`, or tag the claim. |
+| "The number is right; I'll type it into the markdown." | Compute the sentence from the variable, or tag it. |
+| "I'll assert the finding so a rerun catches drift." | An assert on a finding stops the rerun that would show the drift. Display it. |
+| "I'll rerun the expensive step to be sure the file is current." | Its code, its record, and the displayed contract establish it. Rerun it when the user asks, not to check. |
+| "I changed the constant; the evidence above still applies." | That evidence decided the old value. Rerun it, or decide again. |
+| "I edited one cell; the rest ran fine before." | While working, rerun from that cell down before citing anything below it. |
 | "Now that I know the answer, I'll tidy the exploration." | Remove only cells that decided nothing. |

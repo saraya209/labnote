@@ -1,7 +1,8 @@
 # The module boundary
 
-Read this before writing `def` in a `.py` file during a notebook task, or before
-importing a helper written for this analysis.
+Read this before writing `def` in a `.py` file during a notebook task, before
+importing a helper written for this analysis, or before reading an input that
+another notebook or script produced.
 
 ## The boundary, drawn wrong and right
 
@@ -35,7 +36,7 @@ customers = lib.add_spend_deviation(lib.load_customers())
 **RIGHT.** Everything that is a choice sits in the cell: the edges, the floor, the
 confidence level, the sign convention, and the function that hard-codes this
 dataset's column names. The only import is a helper that names no column and
-takes every analytical input from the cell.
+takes every value from the cell.
 
 ```python
 # RIGHT: notebook cells, placed below the comparison that chose the bands.
@@ -74,19 +75,24 @@ a module; the cluster key and confidence still come from the cell. The support
 floor is a cell constant, a displayed table, and a cell `assert`, not a `raise`
 inside the helper on a module default.
 
+The same line falls in any domain: a function that names this dataset's
+channels, bands, labels, or file pattern stays in a cell.
+
 ## Offshoring has no minimum size
 
-A `load_*()` wrapper that fixes a path and derives columns, a chain of small
-helper calls, and one `prepare_training_data()` call hide the same choices.
+A `load_*()` wrapper that fixes a path and derives fields, a chain of small
+helper calls, and one `prepare_*()` call hide the same choices.
 Renaming a helper does not make it mechanism. A shared module that grows a
 section per notebook has become the analysis document and the notebooks its
 callers.
 
-If the notebook's input table was built by a script written for this analysis,
-that script's row filters, aggregation, target definition, and join keys are
-decisions with no call site. Restate each in the consuming notebook and check
-the table's key and row count with a displayed number, or make the build itself
-a notebook.
+If the notebook's input (a table, an array, a fitted model) was built by another
+notebook or by a script written for this analysis, the filters, transforms,
+definitions, and keys behind it are decisions with no call site here. Restate the
+ones this notebook depends on, check its contract (a key and row count, a shape,
+a hash) against the producer with a displayed number or an `assert`, and keep
+the producer's names, renaming only in labels. Where there is no producer to
+check against, `Assumption:` names the source.
 
 ## What a research helper leaves out
 
