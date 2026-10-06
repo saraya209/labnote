@@ -10,7 +10,7 @@ description: >-
   Not for chat answers or code files unrelated to a notebook.
 license: MIT
 metadata:
-  version: "3.0.0"
+  version: "3.1.0"
 allowed-tools: Read Write Edit NotebookEdit
 ---
 
@@ -35,19 +35,20 @@ Test the decisions the result rests on; each tested decision takes three cells.
 A decision you did not test is a named constant with `Assumption:` beside it.
 
 1. **Evidence.** The inspection, comparison, ablation, or sweep that decided it,
-   with its output kept: a live cell when alternatives are compared or the output
-   is a table, plot, or distribution; one `assert` line opening the dependent
-   cell when it is one number, with the value displayed when it matters. A
-   magnitude the rationale rests on is computed here.
+   with its output kept. One number is one `assert` line opening the dependent
+   cell, with the value displayed when it matters; a magnitude the rationale
+   rests on is computed here.
 2. **Rationale.** One short markdown note naming the alternatives and what the
    evidence decided.
-3. **Application.** The code that applies the decision. Each value is written
-   once, as a named constant above its first use; evidence and application both
-   use the name.
+3. **Application.** The code that applies the decision, through a constant named
+   once above its first use and used by evidence and application alike.
 
 Evidence you consulted stays, including a check that failed, when the failure
 explains what you did next. Keep only the checks that informed a decision; there
-is no fixed inspection litany.
+is no fixed inspection litany. Name code, columns, files, labels, and text by
+what each is or how it was made (the pooled fit, the rows kept after cleaning),
+so a reader who missed the planning can follow; abbreviate only what the field
+already abbreviates.
 
 ## One thing per cell
 
@@ -56,28 +57,22 @@ transform, a table, a figure: each gets its own cell; a one-line check opens the
 cell of the step that depends on it. Lines that always change together may share
 one.
 
-## Heavy steps run once
-
-A step too costly to repeat on every run (in time, money, or access) lives apart
-from the analysis, in its own notebook or in a cell that skips when its file
-exists, and records when it ran and from which inputs. The record is what can
-fail here: the cells that read the file display it with the input's contract (a
-key and row count, a shape, a hash) and check against it. Running the step again
-is not a check, and the record's age alone needs no tag. A file with no record is
-read all the same, with `Assumption:` naming its source.
-
 ## Where code lives
 
 A function written while building the notebook is defined in a cell above its
 first use, whatever its length or call count. It moves to a `.py` module only
-when it names nothing of this project (no column, band, label, entity,
-threshold, path, or question), takes every value as an argument with no default,
-and would run unchanged on a toy input from another project. Checks on the data
-run and display in cells, not inside helpers. Data enters through a library call
-in a cell, on a visible path, URL, or query. Read
+when it names nothing of this project (no column, band, label, threshold, path,
+or question), takes every value as an argument with no default, and would run
+unchanged on a toy input from another project. Data enters through a library
+call in a cell, on a visible path, URL, or query. Read
 [references/module-boundary.md](references/module-boundary.md) before writing
 `def` in a `.py` file for a notebook, and before reading an input another
 notebook or script produced.
+
+A step too costly to repeat on every run lives apart from the analysis and
+records when it ran and from which inputs. Read
+[references/heavy-steps.md](references/heavy-steps.md) before writing such a
+step or reading the file it produced.
 
 ## Claims
 
@@ -114,11 +109,12 @@ conditions. A heavy step's cell counts as run when it skips and shows its record
 | "Moving it out keeps the notebook clean." | Clean cells calling an opaque helper are the failure this skill exists to stop. |
 | "I'll explain the choice in the docstring, or make the threshold a module constant." | The rationale cell explains; a cell names the constant beside its evidence. |
 | "It's a quick look; the rationale is obvious." | Name the value and write `Assumption:` beside it. Obvious to you is invisible to the reader. |
+| "I'll call them A and B; the full names are long." | Two or three words saying what each is. Letters mean nothing to the next reader. |
 | "Every constant needs evidence, so I'll justify the seed." | A setting is named and left alone. Evidence goes to decisions that move a reported number. |
 | "I already understand this data; skip the check." | Add the `assert`, or tag the claim. |
 | "The number is right; I'll type it into the markdown." | Compute the sentence from the variable, or tag it. |
 | "I'll assert the finding so a rerun catches drift." | An assert on a finding stops the rerun that would show the drift. Display it. |
-| "I'll rerun the expensive step to be sure the file is current." | Its code, its record, and the displayed contract establish it. Rerun it when the user asks, not to check. |
+| "I'll rerun the expensive step to be sure the file is current." | Its code and its record establish it. Rerun it when the user asks, not to check. |
 | "I changed the constant; the evidence above still applies." | That evidence decided the old value. Rerun it, or decide again. |
 | "I edited one cell; the rest ran fine before." | While working, rerun from that cell down before citing anything below it. |
 | "Now that I know the answer, I'll tidy the exploration." | Remove only cells that decided nothing. |
