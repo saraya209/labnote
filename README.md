@@ -63,6 +63,10 @@ ln -s ~/.claude/skills/labnote ~/.claude/skills/showwork
 
 Natural-language triggers ("show your work", "make this notebook auditable", "research mode") auto-activate the skill through its description.
 
+### Optional: techbrief
+
+If the techbrief skill is installed next to labnote, the notebook's sentences follow its sentence rules: name the thing and the number, say it once, no hedging without a test behind it. Labnote works without it.
+
 ### OpenCode
 
 ```bash
@@ -86,6 +90,7 @@ The skill body is about 1,100 words and follows the shape that skill authors hav
 
 ## Version history
 
+- **3.2.0**: When the `techbrief` skill is installed, sentences in markdown cells and computed text follow its sentence rules. Its document-shape rules do not apply, because answer-first layout and claim headings would put typed findings above their evidence; the claims rule still decides what backs each sentence.
 - **3.1.0**: Names say what a thing is or how it was made, in code, columns, files, labels, and text; abbreviations only where the field already uses them, with a table row for the thought that letters are shorter. The heavy-step rule moved to `references/heavy-steps.md`, loaded only when such a step exists, leaving one sentence and a table row in the body. The decision bullets and the code-placement section were shortened; the body is about 1,100 words.
 - **3.0.0**: `UNVERIFIED` split into three kind tags, `Assumption:`, `Interpretation:`, and `Pending:`, each naming what would resolve it; confidence grades stay retired. A decision is a choice that would change a reported number or figure; a tested decision gets the three cells, an untested one is a named constant with `Assumption:` beside it, and a setting (seed, repeats, plot limits) is a named constant and nothing more. Asserts state preconditions; findings are displayed or computed. Each value is named once above its first use. Heavy steps run apart from the analysis and record when they ran and from which inputs; the reading cells display and check that record. A closing gate: the notebook has run top to bottom in place. When editing, the rules apply to the cells changed and those below that depend on them. Table rows for quick looks, settings, editing an executed notebook, and rerunning a heavy step. The module-boundary reference covers inputs produced by another notebook.
 - **2.0.0**: Rewritten in short form around one principle: everything in the notebook must be able to fail. Body cut from about 1,600 to about 700 words. Decisions are stated as a three-cell recipe; code placement as a three-condition predicate; the reasoning that used to be prose is a rationalization table. The four-tag vocabulary and `AUDIT` snapshots are replaced by a single rule: a claim is an `assert`, a displayed output, or computed text, or it is marked `UNVERIFIED`. The module-boundary example and the research-helper rules moved to `references/module-boundary.md`. Description rewritten third person and trigger-first, including the two moments the old skill missed: moving code to a `.py` helper and deleting exploration. Model-agnostic wording. Frontmatter limited to specification fields: `when_to_use` folded into `description`, `version` moved under `metadata`, `compatibility` dropped. Scope guardrails moved from SKILL.md to this README.

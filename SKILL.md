@@ -10,7 +10,7 @@ description: >-
   Not for chat answers or code files unrelated to a notebook.
 license: MIT
 metadata:
-  version: "3.1.0"
+  version: "3.2.0"
 allowed-tools: Read Write Edit NotebookEdit
 ---
 
@@ -93,6 +93,10 @@ Tag what the notebook does not establish, with the word that says why:
 
 Tag only what no `assert` can reach. A cell with no output, or edited after it
 last ran, establishes nothing.
+
+When the `techbrief` skill is available, write every sentence to its sentence
+rules, in markdown cells and computed text alike; this section still decides
+what backs each claim.
 
 ## Before you hand it back
 
