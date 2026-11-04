@@ -96,19 +96,20 @@ check against, `Assumption:` names the source.
 
 ## What a research helper leaves out
 
-For cell code and any `.py` written for a notebook, these rules take precedence
-over general code-style guidance on docstrings, guard clauses, and tests. Type
-hints and naming rules still apply.
+For cell code and any `.py` written for a notebook, these defaults take
+precedence over general code-style guidance on docstrings, guard clauses, and
+tests, because each keeps a choice where the reader looks. Type hints and naming
+rules still apply. Depart from one when you say why in a cell.
 
 - The docstring is one line naming the computation in project-free terms, such as
-  `"""Return mean absolute error after pairwise missing-value removal."""`. No
-  result, sign convention, hypothesis, option label, or pointer to a notebook
-  section. A sentence that needs "because" belongs in the markdown cell above the
-  call.
-- No checks on the data handed in: no dtype, shape, range, required-column, thin
-  group, or file-existence guards, and no `raise` with instructions to the
-  caller. Where such a check informs a choice, run it in a cell as an `assert`
-  or a displayed result. A helper may still reject an argument its math cannot
-  use, such as fewer than two clusters for a clustered standard error.
-- Functions defined in a cell are not moved to a module for length or
-  testability. Tests, if any, cover project-free mechanism with toy inputs.
+  `"""Return mean absolute error after pairwise missing-value removal."""`. A
+  result, sign convention, hypothesis, or pointer to a notebook section belongs
+  in the notebook, where it is read and can be checked; in a docstring it is
+  hidden. What the helper computes is stated with the analysis that calls it.
+- A check on what this data should look like (dtype, range, required columns,
+  thin groups, file existence) runs in a cell as an `assert` or a displayed
+  result, so the reader sees what was checked and where it failed. A helper
+  keeps a check on what its operation is undefined without, such as paired
+  inputs of equal length or at least two clusters.
+- A function defined in a cell stays there when it grows long; tests, if any,
+  cover project-free mechanism with toy inputs.
