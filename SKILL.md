@@ -1,16 +1,16 @@
 ---
 name: labnote
 description: >-
-  Use when writing or editing a Jupyter notebook that analyzes or simulates
-  data, engineers features, builds or evaluates a model, produces figures, or
-  supports a claim with data. Also use the moment you are about to move notebook
-  code into a .py helper, or to delete an exploratory cell after learning its
-  answer. Makes the notebook itself the audit trail. Triggers on "labnote",
-  "showwork", "show your work", "research mode", "make this notebook auditable".
-  Not for chat answers or code files unrelated to a notebook.
+  Use when building or editing a research Jupyter notebook: one whose numbers,
+  figures, or model choices answer a question someone will rely on. Also use
+  the moment you are about to move such a notebook's code into a .py helper, or
+  to delete an exploratory cell after learning its answer. Makes the notebook
+  itself the audit trail. Triggers on "labnote", "showwork", "show your work",
+  "research mode", "make this notebook auditable". Not for documentation,
+  tutorial, or demo notebooks.
 license: MIT
 metadata:
-  version: "3.2.0"
+  version: "3.3.0"
 allowed-tools: Read Write Edit NotebookEdit
 ---
 
